@@ -22,6 +22,10 @@ A clean and simple personal blog platform where only authenticated users can cre
 - MySQL/MariaDB
 - Laravel 12.x
 
+**OR**
+
+- Docker & Docker Compose (for Docker installation)
+
 ## Installation
 
 1. Clone or navigate to the project directory:
@@ -84,6 +88,67 @@ php artisan serve
 ```
 
 Visit `http://localhost:8000` in your browser.
+
+## Docker Installation (Alternative)
+
+For easier setup with MySQL and automatic database backups included, you can use Docker:
+
+1. **Copy environment file**:
+```bash
+cp .env.example .env
+```
+
+2. **Update `.env` file** for Docker:
+```env
+APP_URL=https://antecht.com
+APP_ENV=production
+APP_DEBUG=false
+
+DB_CONNECTION=mysql
+DB_HOST=mysql
+DB_PORT=3306
+DB_DATABASE=personal_blog
+DB_USERNAME=laravel
+DB_PASSWORD=password
+
+HTTP_PORT=80
+HTTPS_PORT=443
+CERTBOT_EMAIL=admin@antecht.com
+```
+
+3. **Start Docker containers**:
+```bash
+docker-compose up -d --build
+```
+
+4. **Install dependencies and setup**:
+```bash
+docker-compose exec app composer install
+docker-compose exec app npm install
+docker-compose exec app npm run build
+docker-compose exec app php artisan key:generate
+docker-compose exec app php artisan migrate:fresh --seed
+```
+
+5. **Set up SSL certificates** (ensure DNS points to your server first):
+```bash
+chmod +x docker/ssl/init-letsencrypt.sh
+./docker/ssl/init-letsencrypt.sh
+```
+
+6. **Access the application**:
+   - Production: Visit `https://antecht.com`
+   - Development: Visit `http://localhost` (if not using SSL)
+
+**Docker includes:**
+- ✅ MySQL 8.0 database
+- ✅ Automatic database backups (every 6 hours)
+- ✅ Nginx web server with SSL/HTTPS support
+- ✅ PHP-FPM with all required extensions
+- ✅ Let's Encrypt SSL certificates for `antecht.com`
+- ✅ Automatic SSL certificate renewal
+
+For detailed Docker documentation, see [DOCKER.md](DOCKER.md).
 
 ## Default Login Credentials
 
