@@ -1,9 +1,8 @@
 # Automatic database backup cron job
 # Runs every 6 hours by default
-# Format: minute hour day month weekday
+# Format: minute hour day month weekday command
 # To change interval, modify BACKUP_INTERVAL in docker-compose.yml
 
-0 */6 * * * root /backup.sh >> /var/log/cron.log 2>&1
+0 */6 * * * /backup.sh >> /var/log/cron.log 2>&1
 
 # Empty line required at the end of file
-

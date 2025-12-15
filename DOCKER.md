@@ -361,6 +361,14 @@ APP_URL=https://yourdomain.com
 ## Troubleshooting
 
 ### Permission Issues
+
+**Using Docker Compose plugin:**
+```bash
+docker compose exec app chmod -R 775 storage bootstrap/cache
+docker compose exec app chown -R www-data:www-data storage bootstrap/cache
+```
+
+**Using docker-compose standalone:**
 ```bash
 docker-compose exec app chmod -R 775 storage bootstrap/cache
 docker-compose exec app chown -R www-data:www-data storage bootstrap/cache

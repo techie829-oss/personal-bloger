@@ -1,22 +1,22 @@
-FROM mysql:8.0
+FROM alpine:latest
 
-# Install cron and gzip
-RUN apt-get update && apt-get install -y \
-    cron \
+# Install mysql client, cron, and gzip
+RUN apk add --no-cache \
+    mysql-client \
+    dcron \
     gzip \
-    && rm -rf /var/lib/apt/lists/*
+    bash
 
 # Copy backup script
 COPY backup.sh /backup.sh
 RUN chmod +x /backup.sh
 
-# Copy crontab
-COPY crontab /etc/cron.d/backup-cron
-RUN chmod 0644 /etc/cron.d/backup-cron
+# Create log file and backup directory
+RUN touch /var/log/cron.log && mkdir -p /backups
 
-# Create log file
-RUN touch /var/log/cron.log
+# Install crontab entry (runs every 6 hours)
+# Alpine's dcron uses crontab format, install directly
+RUN echo "0 */6 * * * /backup.sh >> /var/log/cron.log 2>&1" | crontab -
 
-# Start cron service
-CMD cron && tail -f /var/log/cron.log
-
+# Start cron service in foreground
+CMD crond -f -l 2
