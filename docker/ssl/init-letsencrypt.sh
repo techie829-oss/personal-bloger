@@ -3,6 +3,16 @@
 # Initialize Let's Encrypt SSL certificates for antecht.com
 # This script should be run once to obtain initial certificates
 
+# Detect docker compose command (plugin or standalone)
+if command -v docker &> /dev/null && docker compose version &> /dev/null; then
+    DOCKER_COMPOSE="docker compose"
+elif command -v docker-compose &> /dev/null; then
+    DOCKER_COMPOSE="docker-compose"
+else
+    echo "Error: Neither 'docker compose' nor 'docker-compose' found"
+    exit 1
+fi
+
 DOMAIN="antecht.com"
 EMAIL="${CERTBOT_EMAIL:-admin@antecht.com}"  # Change this to your email
 STAGING=0  # Set to 1 if you're testing your setup to avoid hitting request limits
@@ -24,7 +34,7 @@ fi
 
 echo "### Creating dummy certificate for $DOMAIN ..."
 mkdir -p "./docker/ssl/certbot/conf/live/$DOMAIN"
-docker-compose run --rm --entrypoint "\
+$DOCKER_COMPOSE run --rm --entrypoint "\
   openssl req -x509 -nodes -newkey rsa:2048 -days 1\
     -keyout '/etc/letsencrypt/live/$DOMAIN/privkey.pem' \
     -out '/etc/letsencrypt/live/$DOMAIN/fullchain.pem' \
@@ -32,11 +42,11 @@ docker-compose run --rm --entrypoint "\
 echo
 
 echo "### Starting nginx ..."
-docker-compose up --force-recreate -d nginx
+$DOCKER_COMPOSE up --force-recreate -d nginx
 echo
 
 echo "### Deleting dummy certificate for $DOMAIN ..."
-docker-compose run --rm --entrypoint "\
+$DOCKER_COMPOSE run --rm --entrypoint "\
   rm -Rf /etc/letsencrypt/live/$DOMAIN && \
   rm -Rf /etc/letsencrypt/archive/$DOMAIN && \
   rm -Rf /etc/letsencrypt/renewal/$DOMAIN.conf" certbot
@@ -56,7 +66,7 @@ esac
 # Enable staging mode if needed
 if [ $STAGING != "0" ]; then staging_arg="--staging"; fi
 
-docker-compose run --rm --entrypoint "\
+$DOCKER_COMPOSE run --rm --entrypoint "\
   certbot certonly --webroot -w /var/www/certbot \
     $staging_arg \
     $email_arg \
@@ -67,5 +77,4 @@ docker-compose run --rm --entrypoint "\
 echo
 
 echo "### Reloading nginx ..."
-docker-compose exec nginx nginx -s reload
-
+$DOCKER_COMPOSE exec nginx nginx -s reload
