@@ -47,6 +47,13 @@ services:
       - DB_DATABASE=${DB_DATABASE:-personal_blog}
       - DB_USERNAME=${DB_USERNAME:-laravel}
       - DB_PASSWORD=${DB_PASSWORD:-password}
+      - APP_ENV=${APP_ENV:-local}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        chmod +x /var/www/html/docker/setup.sh || true
+        /var/www/html/docker/setup.sh
+        exec php-fpm
 
   # Nginx Web Server
   nginx:
@@ -77,6 +84,28 @@ services:
     networks:
       - personal-bloger-network
     entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+
+  # phpMyAdmin Service
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: personal-bloger-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: ${DB_USERNAME:-laravel}
+      PMA_PASSWORD: ${DB_PASSWORD:-password}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      UPLOAD_LIMIT: 300M
+      # Configure phpMyAdmin to work behind reverse proxy
+      PMA_ABSOLUTE_URI: ${APP_URL:-http://localhost}/phpmyadmin/
+    networks:
+      - personal-bloger-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "80"
 
   # Automatic Database Backup Service
   backup:

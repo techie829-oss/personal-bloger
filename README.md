@@ -121,14 +121,18 @@ CERTBOT_EMAIL=admin@antecht.com
 docker-compose up -d --build
 ```
 
-4. **Install dependencies and setup**:
-```bash
-docker-compose exec app composer install
-docker-compose exec app npm install
-docker-compose exec app npm run build
-docker-compose exec app php artisan key:generate
-docker-compose exec app php artisan migrate:fresh --seed
-```
+4. **Everything is automated!** The setup script will automatically:
+   - Install composer dependencies
+   - Install npm dependencies
+   - Generate application key
+   - Set storage permissions
+   - Create storage symlink
+   - Run database migrations
+   - Seed the database (if empty)
+   - Build frontend assets
+   - Optimize for production (if APP_ENV=production)
+
+   Just wait for the containers to start up!
 
 5. **Set up SSL certificates** (ensure DNS points to your server first):
 ```bash

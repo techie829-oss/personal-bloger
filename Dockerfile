@@ -37,7 +37,9 @@ RUN chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html/storage \
     && chmod -R 755 /var/www/html/bootstrap/cache
 
-# Expose port 9000 and start php-fpm server
+# Make setup script executable
+RUN chmod +x /var/www/html/docker/setup.sh 2>/dev/null || true
+
+# Expose port 9000
 EXPOSE 9000
-CMD ["php-fpm"]
 

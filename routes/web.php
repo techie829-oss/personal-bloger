@@ -50,6 +50,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/branding-settings', [\App\Http\Controllers\AdminController::class, 'updateBrandingSettings'])->name('branding-settings.update');
 });
 
+// phpMyAdmin route (admin only)
+Route::middleware(['auth', 'admin'])->prefix('phpmyadmin')->group(function () {
+    Route::any('/{path?}', [\App\Http\Controllers\PhpMyAdminController::class, 'proxy'])->where('path', '.*')->name('phpmyadmin');
+});
+
 // Blog routes (Public)
 Route::get('/blog-posts', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog-posts/templates', [BlogController::class, 'templates'])->name('blog.templates');

@@ -2,6 +2,8 @@
 
 This document explains how to run the Personal Blog application using Docker with MySQL and automatic database backups.
 
+**🎉 Automated Setup**: Everything is automated! Just configure your `.env` file and run `docker-compose up`. The setup script automatically handles composer install, npm install, key generation, migrations, seeding, asset building, and permissions. See [SETUP_AUTOMATION.md](SETUP_AUTOMATION.md) for details.
+
 ## Prerequisites
 
 - Docker (version 20.10 or higher)
@@ -52,42 +54,27 @@ CERTBOT_EMAIL=admin@antecht.com
 docker-compose up -d --build
 ```
 
-5. **Install dependencies**:
-```bash
-# Install PHP dependencies
-docker-compose exec app composer install
+5. **Everything is automated!** The setup script automatically runs when the container starts:
+   - ✅ Installs composer dependencies
+   - ✅ Installs npm dependencies
+   - ✅ Generates application key (if missing)
+   - ✅ Sets storage and cache permissions
+   - ✅ Creates storage symlink
+   - ✅ Runs database migrations
+   - ✅ Seeds database (if empty)
+   - ✅ Builds frontend assets
+   - ✅ Optimizes for production (if APP_ENV=production)
 
-# Install Node dependencies
-docker-compose exec app npm install
+   **No manual commands needed!** Just wait for the containers to start.
 
-# Build frontend assets
-docker-compose exec app npm run build
-```
-
-6. **Generate application key**:
-```bash
-docker-compose exec app php artisan key:generate
-```
-
-7. **Run database migrations and seeders**:
-```bash
-docker-compose exec app php artisan migrate:fresh --seed
-```
-
-8. **Set storage permissions**:
-```bash
-docker-compose exec app chmod -R 775 storage bootstrap/cache
-docker-compose exec app chown -R www-data:www-data storage bootstrap/cache
-```
-
-9. **Set up SSL certificates** (for production with domain):
+6. **Set up SSL certificates** (for production with domain):
    ```bash
    chmod +x docker/ssl/init-letsencrypt.sh
    ./docker/ssl/init-letsencrypt.sh
    ```
    **Note**: Ensure your domain `antecht.com` DNS points to your server's IP before running this.
 
-10. **Access the application**:
+7. **Access the application**:
    - Production: `https://antecht.com` (after SSL setup)
    - Development: `http://localhost` (if not using SSL)
    - Default admin credentials:
@@ -102,7 +89,8 @@ docker-compose exec app chown -R www-data:www-data storage bootstrap/cache
 2. **nginx** - Nginx web server with SSL support
 3. **mysql** - MySQL 8.0 database server
 4. **certbot** - SSL certificate management (Let's Encrypt)
-5. **backup** - Automatic database backup service
+5. **phpmyadmin** - Web-based MySQL administration tool (admin only)
+6. **backup** - Automatic database backup service
 
 ### Service Details
 
@@ -123,6 +111,12 @@ docker-compose exec app chown -R www-data:www-data storage bootstrap/cache
 - Automatically manages SSL certificates from Let's Encrypt
 - Renews certificates every 12 hours
 - Certificates stored in `certbot_etc` volume
+
+#### phpMyAdmin Service
+- Web-based MySQL administration tool
+- Accessible at `/phpmyadmin` route (admin authentication required)
+- Pre-configured to connect to MySQL database
+- Automatically configured to work behind reverse proxy
 
 #### MySQL Service
 - MySQL 8.0 database
@@ -369,6 +363,27 @@ docker-compose up -d --build
 ```bash
 docker-compose logs backup
 ```
+
+## phpMyAdmin Access
+
+phpMyAdmin is integrated into the application and accessible to admin users only.
+
+### Accessing phpMyAdmin
+
+1. **Login as admin** to your Laravel application
+2. **Navigate to** `/phpmyadmin` in your browser
+3. You'll be automatically authenticated and can manage your MySQL database
+
+**Security Note**: Only users with admin role can access phpMyAdmin. The route is protected by Laravel's authentication and admin middleware.
+
+### Default Connection
+
+phpMyAdmin is pre-configured to connect to your MySQL database using the credentials from your `.env` file:
+- Host: `mysql` (internal Docker network)
+- User: From `DB_USERNAME` environment variable
+- Password: From `DB_PASSWORD` environment variable
+
+**Note**: The phpMyAdmin interface will auto-login using these credentials, so you don't need to enter them manually.
 
 ## Volumes
 
