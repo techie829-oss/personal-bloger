@@ -25,7 +25,7 @@ A clean and simple personal blog platform where only authenticated users can cre
 **OR**
 
 - Docker & Docker Compose (for Docker installation)
-  - Works with both `docker compose` (plugin) and `docker-compose` (standalone)
+  - See [DOCKER.md](DOCKER.md) for complete Docker setup guide
 
 ## Installation
 

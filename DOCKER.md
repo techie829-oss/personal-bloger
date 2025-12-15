@@ -1,389 +1,325 @@
-# Docker Setup for Personal Blog
+# Docker Setup Guide
 
-This document explains how to run the Personal Blog application using Docker with MySQL and automatic database backups.
+Complete guide for running Personal Blog with Docker, MySQL, SSL, and automatic backups.
 
-**🎉 Automated Setup**: Everything is automated! Just configure your `.env` file and run `docker-compose up`. The setup script automatically handles composer install, npm install, key generation, migrations, seeding, asset building, and permissions. See [SETUP_AUTOMATION.md](SETUP_AUTOMATION.md) for details.
+## Table of Contents
 
-## Prerequisites
+1. [Quick Start](#quick-start)
+2. [Prerequisites](#prerequisites)
+3. [Automated Setup](#automated-setup)
+4. [Docker Services](#docker-services)
+5. [Common Commands](#common-commands)
+6. [SSL Certificate Setup](#ssl-certificate-setup)
+7. [Nginx Reverse Proxy (Multiple Sites)](#nginx-reverse-proxy-multiple-sites)
+8. [Database Backups](#database-backups)
+9. [phpMyAdmin Access](#phpmyadmin-access)
+10. [Troubleshooting](#troubleshooting)
 
-- Docker (version 20.10 or higher)
-- Docker Compose (version 2.0 or higher) OR docker-compose (standalone)
-
-**Note**: Both `docker compose` (plugin) and `docker-compose` (standalone) commands work with this setup. Use whichever is available on your server.
+---
 
 ## Quick Start
 
-1. **Clone the repository** (if you haven't already):
-```bash
-git clone https://github.com/techie829-oss/personal-bloger.git
-cd personal-bloger
-```
-
-2. **Copy environment file**:
-```bash
-cp .env.example .env
-```
-
-3. **Update `.env` file** with Docker configuration:
-```env
-APP_NAME="Personal Blog"
-APP_ENV=production
-APP_KEY=
-APP_DEBUG=false
-APP_URL=https://antecht.com
-
-# Database Configuration (for Docker)
-DB_CONNECTION=mysql
-DB_HOST=mysql
-DB_PORT=3306
-DB_DATABASE=personal_blog
-DB_USERNAME=laravel
-DB_PASSWORD=password
-
-# Session & Cache
-SESSION_DRIVER=database
-CACHE_STORE=database
-QUEUE_CONNECTION=database
-
-# SSL/Certbot Configuration
-HTTP_PORT=80
-HTTPS_PORT=443
-CERTBOT_EMAIL=admin@antecht.com
-```
-
-4. **Build and start containers**:
-
-   **If using Docker Compose plugin** (newer method):
+1. **Copy environment file:**
    ```bash
-   docker compose up -d --build
+   cp .env.example .env
    ```
 
-   **If using docker-compose standalone** (older method):
+2. **Update `.env` file:**
+   ```env
+   APP_NAME="Personal Blog"
+   APP_ENV=production
+   APP_URL=https://antecht.com
+   APP_DEBUG=false
+   
+   DB_CONNECTION=mysql
+   DB_HOST=mysql
+   DB_PORT=3306
+   DB_DATABASE=personal_blog
+   DB_USERNAME=laravel
+   DB_PASSWORD=your_secure_password
+   
+   HTTP_PORT=80
+   HTTPS_PORT=443
+   CERTBOT_EMAIL=admin@antecht.com
+   ```
+
+3. **Start containers:**
    ```bash
+   docker compose up -d --build
+   # OR
    docker-compose up -d --build
    ```
 
-5. **Everything is automated!** The setup script automatically runs when the container starts:
-   - ✅ Installs composer dependencies
-   - ✅ Installs npm dependencies
-   - ✅ Generates application key (if missing)
-   - ✅ Sets storage and cache permissions
-   - ✅ Creates storage symlink
-   - ✅ Runs database migrations
-   - ✅ Seeds database (if empty)
-   - ✅ Builds frontend assets
-   - ✅ Optimizes for production (if APP_ENV=production)
+4. **Access application:**
+   - `http://localhost` or `https://antecht.com`
+   - Default admin: `admin@personalblog.com` / `password`
 
-   **No manual commands needed!** Just wait for the containers to start.
+## Prerequisites
 
-6. **Set up SSL certificates** (for production with domain):
+- Docker (version 20.10+)
+- Docker Compose (plugin) OR docker-compose (standalone)
+
+**Note**: Both `docker compose` (space) and `docker-compose` (hyphen) work.
+
+### Installing Docker (if needed)
+
+```bash
+apt-get update
+apt-get install -y ca-certificates curl gnupg lsb-release
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+chmod a+r /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+systemctl start docker
+systemctl enable docker
+```
+
+## Automated Setup
+
+The setup script automatically runs on container start and handles:
+
+- ✅ Waits for MySQL to be ready
+- ✅ Installs Composer dependencies
+- ✅ Installs NPM dependencies
+- ✅ Generates application key (if missing)
+- ✅ Sets storage and cache permissions
+- ✅ Creates storage symlink
+- ✅ Runs database migrations
+- ✅ Seeds database (only if empty)
+- ✅ Builds frontend assets
+- ✅ Optimizes for production (if APP_ENV=production)
+
+**No manual commands needed!** The script is smart and skips steps that are already done.
+
+## Docker Services
+
+1. **app** - Laravel PHP-FPM application
+2. **nginx** - Web server with SSL support
+3. **mysql** - MySQL 8.0 database
+4. **certbot** - SSL certificate management (Let's Encrypt)
+5. **phpmyadmin** - Database admin tool (admin-only at `/phpmyadmin`)
+6. **backup** - Automatic database backups every 6 hours
+
+## Common Commands
+
+### Start/Stop Services
+
+```bash
+# Start (using plugin or standalone)
+docker compose up -d --build
+docker-compose up -d --build
+
+# Stop
+docker compose down
+docker-compose down
+
+# Restart
+docker compose restart
+docker-compose restart
+```
+
+### View Logs
+
+```bash
+# All services
+docker compose logs -f
+
+# Specific service
+docker compose logs -f app
+docker compose logs -f mysql
+docker compose logs -f nginx
+```
+
+### Run Commands
+
+```bash
+# Artisan commands
+docker compose exec app php artisan [command]
+
+# Composer
+docker compose exec app composer [command]
+
+# NPM
+docker compose exec app npm [command]
+
+# MySQL access
+docker compose exec mysql mysql -u laravel -ppassword personal_blog
+```
+
+### Check Status
+
+```bash
+docker compose ps
+```
+
+## SSL Certificate Setup
+
+### Using Docker SSL (Recommended for single site)
+
+1. **Ensure domain DNS points to server:**
+   ```bash
+   dig antecht.com
+   ```
+
+2. **Run SSL setup script:**
    ```bash
    chmod +x docker/ssl/init-letsencrypt.sh
    ./docker/ssl/init-letsencrypt.sh
    ```
-   **Note**: Ensure your domain `antecht.com` DNS points to your server's IP before running this.
 
-7. **Access the application**:
-   - Production: `https://antecht.com` (after SSL setup)
-   - Development: `http://localhost` (if not using SSL)
-   - Default admin credentials:
-     - Email: `admin@personalblog.com`
-     - Password: `password`
+3. **Update `.env`:**
+   ```env
+   APP_URL=https://antecht.com
+   HTTP_PORT=80
+   HTTPS_PORT=443
+   ```
 
-## Docker Services
+Certificates auto-renew every 12 hours via certbot service.
 
-### Services Overview
+## Nginx Reverse Proxy (Multiple Sites)
 
-1. **app** - Laravel PHP-FPM application container
-2. **nginx** - Nginx web server with SSL support
-3. **mysql** - MySQL 8.0 database server
-4. **certbot** - SSL certificate management (Let's Encrypt)
-5. **phpmyadmin** - Web-based MySQL administration tool (admin only)
-6. **backup** - Automatic database backup service
+If you have multiple sites and want to use existing Nginx on port 80/443:
 
-### Service Details
+1. **Keep Docker on ports 8080/8443** (default):
+   ```env
+   HTTP_PORT=8080
+   HTTPS_PORT=8443
+   ```
 
-#### App Service
-- Based on PHP 8.2-FPM
-- Includes Composer and Node.js
-- Mounts the project directory for live code changes
+2. **Configure existing Nginx** (`/etc/nginx/sites-available/antecht.com`):
+   ```nginx
+   server {
+       listen 80;
+       server_name antecht.com www.antecht.com;
+       
+       location /.well-known/acme-challenge/ {
+           root /var/www/html;
+       }
+       
+       location / {
+           return 301 https://$server_name$request_uri;
+       }
+   }
+   
+   server {
+       listen 443 ssl http2;
+       server_name antecht.com www.antecht.com;
+       
+       ssl_certificate /etc/letsencrypt/live/antecht.com/fullchain.pem;
+       ssl_certificate_key /etc/letsencrypt/live/antecht.com/privkey.pem;
+       
+       location / {
+           proxy_pass http://localhost:8080;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
 
-#### Nginx Service
-- Serves the Laravel application
-- Configured with PHP-FPM backend
-- SSL/HTTPS enabled for `antecht.com` domain
-- Listens on ports 80 (HTTP) and 443 (HTTPS)
-- Automatically redirects HTTP to HTTPS
-- Configurable via `HTTP_PORT` and `HTTPS_PORT` in `.env`
+3. **Enable site:**
+   ```bash
+   sudo ln -s /etc/nginx/sites-available/antecht.com /etc/nginx/sites-enabled/
+   sudo nginx -t
+   sudo systemctl reload nginx
+   ```
 
-#### Certbot Service
-- Automatically manages SSL certificates from Let's Encrypt
-- Renews certificates every 12 hours
-- Certificates stored in `certbot_etc` volume
-
-#### phpMyAdmin Service
-- Web-based MySQL administration tool
-- Accessible at `/phpmyadmin` route (admin authentication required)
-- Pre-configured to connect to MySQL database
-- Automatically configured to work behind reverse proxy
-
-#### MySQL Service
-- MySQL 8.0 database
-- Data persisted in Docker volume `mysql_data`
-- Health checks enabled
-- Port 3306 exposed (configurable via `DB_PORT` in `.env`)
-
-#### Backup Service
-- Automatically backs up database every 6 hours
-- Backups stored in `backup_data` Docker volume
-- Backups are compressed (gzipped SQL dumps)
-- Old backups (older than 7 days) are automatically deleted
-- Backup schedule can be customized via `BACKUP_INTERVAL` in `.env`
-
-## Common Commands
-
-### Starting Services
-```bash
-docker-compose up -d
-```
-
-### Stopping Services
-```bash
-docker-compose down
-```
-
-### Viewing Logs
-```bash
-# All services
-docker-compose logs -f
-
-# Specific service
-docker-compose logs -f app
-docker-compose logs -f mysql
-docker-compose logs -f nginx
-docker-compose logs -f backup
-```
-
-### Running Artisan Commands
-```bash
-docker-compose exec app php artisan [command]
-```
-
-### Running Composer Commands
-```bash
-docker-compose exec app composer [command]
-```
-
-### Running NPM Commands
-```bash
-docker-compose exec app npm [command]
-```
-
-### Accessing MySQL
-```bash
-# Using MySQL client
-docker-compose exec mysql mysql -u laravel -ppassword personal_blog
-
-# Or as root
-docker-compose exec mysql mysql -u root -prootpassword
-```
-
-### Accessing Container Shell
-```bash
-docker-compose exec app bash
-```
+4. **Set up SSL on host Nginx:**
+   ```bash
+   sudo certbot --nginx -d antecht.com -d www.antecht.com
+   ```
 
 ## Database Backups
 
 ### Automatic Backups
 
-Backups run automatically every 6 hours and are stored in the `backup_data` Docker volume.
+- Runs every 6 hours
+- Stored in `backup_data` volume
+- Compressed (gzipped SQL dumps)
+- Auto-deletes backups older than 7 days
 
 ### Manual Backup
 
-To create a manual backup:
 ```bash
-docker-compose exec backup /backup.sh
+docker compose exec backup /backup.sh
 ```
 
 ### List Backups
 
-Backups are stored in the Docker volume. To access them:
 ```bash
-# Copy backup from container
-docker-compose exec backup ls -lh /backups
-
-# Or copy to host
-docker cp personal-bloger-backup:/backups ./local-backups
+docker compose exec backup ls -lh /backups
 ```
 
-### Restore from Backup
+### Restore Backup
 
-To restore a database backup:
 ```bash
-# Extract the backup file from container
 docker cp personal-bloger-backup:/backups/database_backup.sql.gz ./restore.sql.gz
-
-# Decompress
 gunzip restore.sql.gz
-
-# Restore to database
-docker-compose exec -T mysql mysql -u laravel -ppassword personal_blog < restore.sql
+docker compose exec -T mysql mysql -u laravel -ppassword personal_blog < restore.sql
 ```
 
-### Customizing Backup Schedule
+### Customize Backup Schedule
 
-Edit `docker-compose.yml` and change the `BACKUP_INTERVAL` environment variable:
-
+Edit `docker-compose.yml`:
 ```yaml
 environment:
   - BACKUP_INTERVAL="0 */6 * * *"  # Every 6 hours
   # - BACKUP_INTERVAL="0 2 * * *"  # Daily at 2 AM
-  # - BACKUP_INTERVAL="*/30 * * * *"  # Every 30 minutes
 ```
 
-Cron format: `minute hour day month weekday`
+## phpMyAdmin Access
 
-## SSL Certificate Setup
+1. Login as admin to Laravel app
+2. Navigate to `/phpmyadmin`
+3. Automatically authenticated with database credentials
 
-For production deployment with the domain `antecht.com`, SSL certificates are required.
-
-### Prerequisites
-- Domain DNS must point to your server's IP address
-- Ports 80 and 443 must be open and accessible
-
-### Setup Steps
-
-1. **Ensure domain points to your server**:
-   ```bash
-   dig antecht.com
-   ```
-
-2. **Run the SSL initialization script**:
-   ```bash
-   chmod +x docker/ssl/init-letsencrypt.sh
-   ./docker/ssl/init-letsencrypt.sh
-   ```
-
-3. **Update `.env` file**:
-   ```env
-   APP_URL=https://antecht.com
-   APP_ENV=production
-   APP_DEBUG=false
-   ```
-
-The script will:
-- Create initial dummy certificates
-- Start nginx
-- Request real certificates from Let's Encrypt
-- Configure automatic renewal
-
-Certificates are automatically renewed by the certbot service. See [docker/ssl/README.md](docker/ssl/README.md) for detailed SSL documentation.
-
-## Environment Variables
-
-Key environment variables you can customize in `.env`:
-
-```env
-# Application
-APP_URL=https://antecht.com    # Application URL (use https for production)
-APP_ENV=production              # Application environment
-APP_DEBUG=false                 # Debug mode (false for production)
-
-# HTTP/HTTPS Ports
-HTTP_PORT=80                    # HTTP port (for redirects and certbot)
-HTTPS_PORT=443                  # HTTPS port
-
-# Database
-DB_DATABASE=personal_blog       # Database name
-DB_USERNAME=laravel             # Database user
-DB_PASSWORD=password            # Database password
-DB_PORT=3306                    # MySQL port
-
-# SSL/Certbot
-CERTBOT_EMAIL=admin@antecht.com # Email for certificate notifications
-
-# Backup
-BACKUP_INTERVAL="0 */6 * * *"   # Backup schedule (cron format)
-```
-
-## Production Deployment
-
-For production deployment:
-
-1. **Update `.env` file**:
-```env
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://yourdomain.com
-```
-
-2. **Start services**:
-
-   **Using Docker Compose plugin:**
-   ```bash
-   docker compose up -d --build
-   ```
-
-   **Using docker-compose standalone:**
-   ```bash
-   docker-compose up -d --build
-   ```
-
-3. **Run migrations** (if not already done by automated setup):
-
-   **Using Docker Compose plugin:**
-   ```bash
-   docker compose exec app php artisan migrate --force
-   ```
-
-   **Using docker-compose standalone:**
-   ```bash
-   docker-compose exec app php artisan migrate --force
-   ```
-
-4. **Optimize application** (automated in setup script for production, but can run manually):
-
-   **Using Docker Compose plugin:**
-   ```bash
-   docker compose exec app php artisan config:cache
-   docker compose exec app php artisan route:cache
-   docker compose exec app php artisan view:cache
-   ```
-
-   **Using docker-compose standalone:**
-   ```bash
-   docker-compose exec app php artisan config:cache
-   docker-compose exec app php artisan route:cache
-   docker-compose exec app php artisan view:cache
-   ```
+**Security**: Only admin users can access. Protected by Laravel middleware.
 
 ## Troubleshooting
 
+### Port Already in Use
+
+**Error:** `failed to bind host port 0.0.0.0:80/tcp: address already in use`
+
+**Check what's using port:**
+```bash
+sudo lsof -i :80
+sudo netstat -tulpn | grep :80
+```
+
+**Solutions:**
+- Use different ports (8080/8443) - already set as default
+- Stop conflicting service: `sudo systemctl stop nginx`
+- Use reverse proxy (see [Nginx Reverse Proxy](#nginx-reverse-proxy-multiple-sites))
+
 ### Permission Issues
 
-**Using Docker Compose plugin:**
 ```bash
 docker compose exec app chmod -R 775 storage bootstrap/cache
 docker compose exec app chown -R www-data:www-data storage bootstrap/cache
 ```
 
-**Using docker-compose standalone:**
+### Database Connection Issues
+
 ```bash
-docker-compose exec app chmod -R 775 storage bootstrap/cache
-docker-compose exec app chown -R www-data:www-data storage bootstrap/cache
+docker compose ps mysql
+docker compose logs mysql
+docker compose exec mysql mysql -u laravel -ppassword personal_blog
 ```
 
-### Database Connection Issues
-Ensure MySQL service is healthy:
+### Container Won't Start
+
 ```bash
-docker-compose ps mysql
-docker-compose logs mysql
+docker compose logs
+docker compose logs app
+docker compose logs mysql
 ```
 
 ### Clear Cache
 
-**Using Docker Compose plugin:**
 ```bash
 docker compose exec app php artisan cache:clear
 docker compose exec app php artisan config:clear
@@ -391,66 +327,72 @@ docker compose exec app php artisan route:clear
 docker compose exec app php artisan view:clear
 ```
 
-**Using docker-compose standalone:**
+### Docker Service Not Running
+
 ```bash
-docker-compose exec app php artisan cache:clear
-docker-compose exec app php artisan config:clear
-docker-compose exec app php artisan route:clear
-docker-compose exec app php artisan view:clear
+sudo systemctl status docker
+sudo systemctl start docker
+sudo systemctl enable docker
 ```
 
-### Rebuild Containers
+### Rebuild Everything
+
 ```bash
-docker-compose down -v
-docker-compose up -d --build
+docker compose down -v
+docker compose up -d --build
 ```
+
+**Warning**: `down -v` removes all volumes and data!
 
 ### View Backup Logs
+
 ```bash
-docker-compose logs backup
+docker compose logs backup
 ```
 
-## phpMyAdmin Access
+## Environment Variables
 
-phpMyAdmin is integrated into the application and accessible to admin users only.
+Key variables in `.env`:
 
-### Accessing phpMyAdmin
+```env
+# Application
+APP_URL=https://antecht.com
+APP_ENV=production
+APP_DEBUG=false
 
-1. **Login as admin** to your Laravel application
-2. **Navigate to** `/phpmyadmin` in your browser
-3. You'll be automatically authenticated and can manage your MySQL database
+# Database
+DB_CONNECTION=mysql
+DB_HOST=mysql
+DB_PORT=3306
+DB_DATABASE=personal_blog
+DB_USERNAME=laravel
+DB_PASSWORD=password
 
-**Security Note**: Only users with admin role can access phpMyAdmin. The route is protected by Laravel's authentication and admin middleware.
+# Ports
+HTTP_PORT=80
+HTTPS_PORT=443
 
-### Default Connection
+# SSL
+CERTBOT_EMAIL=admin@antecht.com
 
-phpMyAdmin is pre-configured to connect to your MySQL database using the credentials from your `.env` file:
-- Host: `mysql` (internal Docker network)
-- User: From `DB_USERNAME` environment variable
-- Password: From `DB_PASSWORD` environment variable
-
-**Note**: The phpMyAdmin interface will auto-login using these credentials, so you don't need to enter them manually.
-
-## Volumes
-
-Docker volumes used:
-- `mysql_data` - MySQL database files
-- `backup_data` - Database backup files
-
-To remove all data and start fresh:
-```bash
-docker-compose down -v
+# Backup
+BACKUP_INTERVAL="0 */6 * * *"
 ```
 
-## Network
+## Production Deployment
 
-All services communicate through the `personal-bloger-network` Docker network.
+1. Update `.env` with production settings
+2. Set `APP_ENV=production` and `APP_DEBUG=false`
+3. Update `APP_URL` to your domain
+4. Start containers: `docker compose up -d --build`
+5. Set up SSL certificates
+6. Access at your domain
 
 ## Security Notes
 
-- Change default database passwords in production
-- Use strong passwords for MySQL root user
-- Keep `.env` file secure and never commit it
+- Change default database passwords
+- Use strong passwords for MySQL root
+- Never commit `.env` file
 - Regularly update Docker images
 - Review backup retention policy
-
+- Keep SSL certificates renewed
