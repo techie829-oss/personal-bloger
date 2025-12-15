@@ -25,6 +25,7 @@ A clean and simple personal blog platform where only authenticated users can cre
 **OR**
 
 - Docker & Docker Compose (for Docker installation)
+  - Works with both `docker compose` (plugin) and `docker-compose` (standalone)
 
 ## Installation
 
@@ -117,9 +118,13 @@ CERTBOT_EMAIL=admin@antecht.com
 ```
 
 3. **Start Docker containers**:
-```bash
-docker-compose up -d --build
-```
+
+   Use `docker compose` (if using plugin) or `docker-compose` (if using standalone):
+   ```bash
+   docker compose up -d --build
+   # OR
+   docker-compose up -d --build
+   ```
 
 4. **Everything is automated!** The setup script will automatically:
    - Install composer dependencies

@@ -7,7 +7,9 @@ This document explains how to run the Personal Blog application using Docker wit
 ## Prerequisites
 
 - Docker (version 20.10 or higher)
-- Docker Compose (version 2.0 or higher)
+- Docker Compose (version 2.0 or higher) OR docker-compose (standalone)
+
+**Note**: Both `docker compose` (plugin) and `docker-compose` (standalone) commands work with this setup. Use whichever is available on your server.
 
 ## Quick Start
 
@@ -50,9 +52,16 @@ CERTBOT_EMAIL=admin@antecht.com
 ```
 
 4. **Build and start containers**:
-```bash
-docker-compose up -d --build
-```
+
+   **If using Docker Compose plugin** (newer method):
+   ```bash
+   docker compose up -d --build
+   ```
+
+   **If using docker-compose standalone** (older method):
+   ```bash
+   docker-compose up -d --build
+   ```
 
 5. **Everything is automated!** The setup script automatically runs when the container starts:
    - ✅ Installs composer dependencies
@@ -309,26 +318,45 @@ APP_DEBUG=false
 APP_URL=https://yourdomain.com
 ```
 
-2. **Use production Docker setup**:
-```bash
-# Build optimized images
-docker-compose -f docker-compose.prod.yml build
+2. **Start services**:
 
-# Start services
-docker-compose -f docker-compose.prod.yml up -d
-```
+   **Using Docker Compose plugin:**
+   ```bash
+   docker compose up -d --build
+   ```
 
-3. **Run migrations**:
-```bash
-docker-compose exec app php artisan migrate --force
-```
+   **Using docker-compose standalone:**
+   ```bash
+   docker-compose up -d --build
+   ```
 
-4. **Optimize application**:
-```bash
-docker-compose exec app php artisan config:cache
-docker-compose exec app php artisan route:cache
-docker-compose exec app php artisan view:cache
-```
+3. **Run migrations** (if not already done by automated setup):
+
+   **Using Docker Compose plugin:**
+   ```bash
+   docker compose exec app php artisan migrate --force
+   ```
+
+   **Using docker-compose standalone:**
+   ```bash
+   docker-compose exec app php artisan migrate --force
+   ```
+
+4. **Optimize application** (automated in setup script for production, but can run manually):
+
+   **Using Docker Compose plugin:**
+   ```bash
+   docker compose exec app php artisan config:cache
+   docker compose exec app php artisan route:cache
+   docker compose exec app php artisan view:cache
+   ```
+
+   **Using docker-compose standalone:**
+   ```bash
+   docker-compose exec app php artisan config:cache
+   docker-compose exec app php artisan route:cache
+   docker-compose exec app php artisan view:cache
+   ```
 
 ## Troubleshooting
 
@@ -346,6 +374,16 @@ docker-compose logs mysql
 ```
 
 ### Clear Cache
+
+**Using Docker Compose plugin:**
+```bash
+docker compose exec app php artisan cache:clear
+docker compose exec app php artisan config:clear
+docker compose exec app php artisan route:clear
+docker compose exec app php artisan view:clear
+```
+
+**Using docker-compose standalone:**
 ```bash
 docker-compose exec app php artisan cache:clear
 docker-compose exec app php artisan config:clear
